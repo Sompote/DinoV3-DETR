@@ -1,0 +1,9 @@
+[arch-patch5] installed: ['cudnn'] cfg={'detail': False, 'refine': 0, 'tapln': False}
+[2026-12-12 17:41:27] [INFO] rf-detr - File /scratch/sompote.you/dinov3detr/rf_home/rf-detr-seg-small.pt already exists with correct MD5 hash.
+[2026-12-12 17:41:27] [WARNING] rf-detr - Using a different number of positional encodings than DINOv2, which means we're not loading DINOv2 backbone weights. This is not a problem if finetuning a pretrained RF-DETR model.
+[2026-12-12 17:41:27] [WARNING] rf-detr - Using patch size 12 instead of 14, which means we're not loading DINOv2 backbone weights. This is not a problem if finetuning a pretrained RF-DETR model.
+[2026-12-12 17:41:28] [INFO] rf-detr - File /scratch/sompote.you/dinov3detr/rf_home/rf-detr-seg-small.pt already exists with correct MD5 hash.
+[rf/cudnn] outputs (32, 100, 4) (32, 100, 91) (32, 100, 96, 96) 
+REPO measure_latency eager: BenchmarkResult(label='rf-eager', mean_ms=24.5459872341156, std_ms=0.02012213051633514)
+LATENCY kind=rf variant=cudnn res=384 bs=1 fp16 mode=eager runs=200 bs=32 per_img_mean=0.767ms mean=24.552ms p50=24.550ms p90=24.568ms min=24.529ms
+cudagraph capture failed: RuntimeError: Cannot copy between CPU and CUDA tensors during CUDA graph capture unless the CPU tensor is pinned. Please use tensor.pin_memory() or allocate the tensor with pin_memory=True.

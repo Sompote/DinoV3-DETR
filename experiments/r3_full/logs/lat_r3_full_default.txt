@@ -1,0 +1,5 @@
+[arch-patch5] installed: ['b1', 'sta', 'detail', 'rf64', 'tapln5', 'g2581', 'fastrope'] cfg={'detail': True, 'refine': 64, 'tapln': True}
+[ours/b1+sta+detail+rf64+tapln5+g2581+fastrope] outputs (32, 100, 4) (32, 100, 91) (32, 100, 128, 128) windowed=[0, 1, 3, 4, 6, 7, 9, 10] mask_blocks=4 tap_ln=True new_params=88944 patches=['b1', 'sta', 'detail', 'rf64', 'tapln5', 'g2581', 'fastrope']
+REPO measure_latency eager: BenchmarkResult(label='ours-eager', mean_ms=32.878204021453854, std_ms=0.017771074308471004)
+LATENCY kind=ours variant=b1+sta+detail+rf64+tapln5+g2581+fastrope res=512 bs=1 fp16 mode=eager runs=200 bs=32 per_img_mean=1.029ms mean=32.918ms p50=32.889ms p90=33.000ms min=32.818ms
+cudagraph capture failed: RuntimeError: Cannot copy between CPU and CUDA tensors during CUDA graph capture unless the CPU tensor is pinned. Please use tensor.pin_memory() or allocate the tensor with pin_memory=True.
