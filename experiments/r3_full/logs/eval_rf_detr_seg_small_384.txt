@@ -1,0 +1,62 @@
+[2026-12-09 22:33:34] [INFO] rf-detr - File /scratch/sompote.you/dinov3detr/rf_home/rf-detr-seg-small.pt already exists with correct MD5 hash.
+[2026-12-09 22:33:34] [WARNING] rf-detr - Using a different number of positional encodings than DINOv2, which means we're not loading DINOv2 backbone weights. This is not a problem if finetuning a pretrained RF-DETR model.
+[2026-12-09 22:33:34] [WARNING] rf-detr - Using patch size 12 instead of 14, which means we're not loading DINOv2 backbone weights. This is not a problem if finetuning a pretrained RF-DETR model.
+[2026-12-09 22:33:34] [INFO] rf-detr - File /scratch/sompote.you/dinov3detr/rf_home/rf-detr-seg-small.pt already exists with correct MD5 hash.
+[rf] res=384 classes_out=91
+/scratch/sompote.you/dinov3detr/arch_notes_fable/diag.py:78: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  x = torch.from_numpy(np.asarray(im)).permute(2, 0, 1)[None].float() / 255
+  100/5000 imgs, 0.25 s/img
+  200/5000 imgs, 0.25 s/img
+  300/5000 imgs, 0.25 s/img
+  400/5000 imgs, 0.26 s/img
+  500/5000 imgs, 0.26 s/img
+  600/5000 imgs, 0.27 s/img
+  700/5000 imgs, 0.27 s/img
+  800/5000 imgs, 0.27 s/img
+  900/5000 imgs, 0.27 s/img
+  1000/5000 imgs, 0.27 s/img
+  1100/5000 imgs, 0.27 s/img
+  1200/5000 imgs, 0.27 s/img
+  1300/5000 imgs, 0.27 s/img
+  1400/5000 imgs, 0.27 s/img
+  1500/5000 imgs, 0.27 s/img
+  1600/5000 imgs, 0.26 s/img
+  1700/5000 imgs, 0.26 s/img
+  1800/5000 imgs, 0.26 s/img
+  1900/5000 imgs, 0.26 s/img
+  2000/5000 imgs, 0.26 s/img
+  2100/5000 imgs, 0.26 s/img
+  2200/5000 imgs, 0.26 s/img
+  2300/5000 imgs, 0.26 s/img
+  2400/5000 imgs, 0.26 s/img
+  2500/5000 imgs, 0.26 s/img
+  2600/5000 imgs, 0.26 s/img
+  2700/5000 imgs, 0.26 s/img
+  2800/5000 imgs, 0.26 s/img
+  2900/5000 imgs, 0.26 s/img
+  3000/5000 imgs, 0.26 s/img
+  3100/5000 imgs, 0.26 s/img
+  3200/5000 imgs, 0.26 s/img
+  3300/5000 imgs, 0.26 s/img
+  3400/5000 imgs, 0.26 s/img
+  3500/5000 imgs, 0.26 s/img
+  3600/5000 imgs, 0.26 s/img
+  3700/5000 imgs, 0.26 s/img
+  3800/5000 imgs, 0.26 s/img
+  3900/5000 imgs, 0.26 s/img
+  4000/5000 imgs, 0.26 s/img
+  4100/5000 imgs, 0.26 s/img
+  4200/5000 imgs, 0.26 s/img
+  4300/5000 imgs, 0.26 s/img
+  4400/5000 imgs, 0.26 s/img
+  4500/5000 imgs, 0.26 s/img
+  4600/5000 imgs, 0.26 s/img
+  4700/5000 imgs, 0.25 s/img
+  4800/5000 imgs, 0.25 s/img
+  4900/5000 imgs, 0.25 s/img
+  5000/5000 imgs, 0.25 s/img
+RESULT rf res=384 n=5000 bbox           AP=0.5107 AP50=0.7001 AP75=0.5533 APs=0.2960 APm=0.5664 APl=0.7141 AR100=0.6671
+  bbox AP by IoU thr .50:.95: 0.700 0.682 0.660 0.633 0.599 0.553 0.488 0.404 0.283 0.104
+RESULT rf res=384 n=5000 segm           AP=0.4296 AP50=0.6624 AP75=0.4548 APs=0.1894 APm=0.4769 APl=0.6815 AR100=0.5589
+  segm AP by IoU thr .50:.95: 0.662 0.636 0.602 0.565 0.519 0.455 0.378 0.279 0.162 0.038
+RESULT rf res=384 n=5000 segm_rescored  AP=0.4318 AP50=0.6635 AP75=0.4572 APs=0.1910 APm=0.4798 APl=0.6859 AR100=0.5589

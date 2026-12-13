@@ -53,6 +53,84 @@ Any of the five LVD-1689M DINOv3 sizes can be selected through the `encoder` arg
 | ViT-L  | `dinov3_windowed_large`   | `facebook/dinov3-vitl16-pretrain-lvd1689m`     | 303.1 M            |
 | ViT-H+ | `dinov3_windowed_hplus`   | `facebook/dinov3-vith16plus-pretrain-lvd1689m` | 840.6 M            |
 
+## COCO checkpoint: `r3_full` (DinoV3-DETR-Seg-S, 512 px)
+
+**Published COCO weights (primary download):** [Sompote/DinoV3-DETR-Seg-S-r3-full](https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full) on Hugging Face — **48.85 Box AP**, **41.91 Mask AP** (42.13 rescored), **64.13 Mask AP50**, **0.918 ms/img** (bs32 FP16 eager +cuDNN, RTX 5090), **33.5M** params.
+
+`r3_full` is a `DinoV3DETRSegSmall` trained on COCO 2017 instance segmentation at 512 px and tuned for latency. It keeps the DINOv3 ViT-S/16 encoder, the RF-DETR decoder and 100 queries, and changes the encoder schedule, the stem and the mask head. The weights start from the DINOv3 encoder and the RF-DETR Seg-S COCO decoder (see "Starting from RF-DETR COCO weights"), were trained further on COCO train2017, and used no distillation.
+
+| Part (variant tag)            | What it does |
+| ----------------------------- | ------------ |
+| `sta`                         | DEIMv2-style convolutional stem. Its stride-16 output is added to P4 through a zero-initialised 1x1 convolution, and its stride-4 output feeds the mask head. |
+| `b1`                          | Mask head runs its four depthwise blocks at stride 8 (64x64 at 512 px). The 100 mask logit maps are computed at stride 8 by folding the pixel projection onto the query embeddings, then bilinearly upsampled to 128x128. |
+| `detail`                      | Stride-4 detail features (16 channels) enter the mask logits through a zero-initialised 1x1 projection. |
+| `rf64`                        | A 64-channel depthwise refinement block at stride 4, with a zero-initialised query projection. |
+| `tapln5`                      | A separate LayerNorm per encoder tap, applied in token space. |
+| `g2581`                       | Global attention in encoder blocks 2, 5, 8 and 11 and windowed attention in the other eight, kept in window-major token order so no tensor is re-partitioned between blocks. |
+| `fastrope`                    | Exact-math DINOv3 attention with cached RoPE. |
+| `cudnn`                       | Depthwise convolutions go through cuDNN. |
+
+The full variant string is `b1+sta+detail+rf64+tapln5+g2581+fastrope+cudnn`. It is applied as in-process class-level patches (`experiments/r3_full/patches/arch_patches5.py` and the earlier patch files it builds on), so no file under `src/rfdetr` changes and the stock models behave as before. The patches add 88,944 parameters to the stock `DinoV3DETRSegSmall`, and the checkpoint holds 33.5 M parameters in fp32.
+
+### Results
+
+COCO val2017, all 5,000 images, pycocotools, top 100 detections per image. Speed is milliseconds per image at batch 32, fp16, eager mode, on one RTX 5090, with "default" meaning the repository's own depthwise-convolution path and "+cuDNN" meaning the cuDNN path. The raw weights of the last epoch (`last_raw`) are scored.
+
+| Model                          | Res. | Box AP | APs / APm / APl        | Mask AP (rescored) | Mask AP50 (rescored) | ms/img default | ms/img +cuDNN |
+| ------------------------------ | ---- | ------ | ---------------------- | ------------------ | -------------------- | -------------- | ------------- |
+| **`r3_full`** (`last_raw`)     | 512  | 48.85  | 25.31 / 53.95 / 70.91  | 41.91 (42.13)      | 64.13 (64.22)        | 1.029          | 0.918         |
+| DinoV3-DETR-Seg-S, unmodified, same 12-epoch recipe (`pa_control`, EMA weights) | 512 | 48.71 | 25.87 / 54.38 / 70.30 | 41.92 (42.16) | 64.06 (64.19) | 1.459 | not measured |
+| RF-DETR Seg-S (published model) | 384 | 51.07  | 29.60 / 56.64 / 71.41  | 42.96 (43.18)      | 66.24 (66.35)        | 0.964          | 0.767         |
+
+Read the table as follows. Against the unmodified DinoV3-DETR-Seg-S trained the same way, `r3_full` gives the same accuracy (48.85 against 48.71 box AP, 41.91 against 41.92 mask AP) at 0.71 times the default-path latency (1.029 against 1.459 ms). Against RF-DETR Seg-S it is 2.2 box AP and 1.05 mask AP behind and about 7% slower with the default path (1.029 against 0.964 ms) and 20% slower with cuDNN (0.918 against 0.767 ms), so it does not beat RF-DETR Seg-S on this benchmark. Small objects are the largest gap (APs 25.31 against 29.60). RF-DETR Seg-S runs at 384 px with 12-px patches and `r3_full` at 512 px with 16-px patches, so both have a 32 x 32 patch grid. The timings come from separate runs on one card, and repeated timings of the same model differ by a few thousandths of a millisecond. The logs behind every number are in `experiments/r3_full/logs/`.
+
+### Download and use
+
+Weights are published on Hugging Face (primary source):
+
+- **Model card:** [Sompote/DinoV3-DETR-Seg-S-r3-full](https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full)
+- **Direct weight download:** [r3_full_last_raw.pth](https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full/resolve/main/r3_full_last_raw.pth)
+
+| File | Size | Format | SHA-256 |
+| ---- | ---- | ------ | ------- |
+| [`r3_full_last_raw.pth`](https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full/resolve/main/r3_full_last_raw.pth) | 134,314,061 bytes (~128 MiB) | fp32 | `b03f48282e178eec2d557b71642cfff7a39bbe2efd074f4c69ec3ef8957e274b` |
+
+Verified COCO val2017 (`last_raw`): **48.85 Box AP**, **41.91 Mask AP** (42.13 rescored), **64.13 Mask AP50**, **0.918 ms/img** at batch 32 FP16 eager +cuDNN on one RTX 5090, **33.5M** parameters.
+
+The file is `{"model": state_dict, "epoch": ..., "note": ...}` with inference weights only (no optimiser state). The model builder first loads the DINOv3 ViT-S/16 encoder weights from the gated Hugging Face repository `facebook/dinov3-vits16-pretrain-lvd1689m` and then the checkpoint overwrites them, so you need access to that repository. The checkpoint contains a fine-tuned copy of the DINOv3 encoder, so **DINOv3's own licence terms apply** to it as well as this repository's.
+
+```bash
+pip install -e .
+
+# Download weights (Hugging Face — primary)
+curl -L -o r3_full_last_raw.pth \
+  https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full/resolve/main/r3_full_last_raw.pth
+# or: wget -O r3_full_last_raw.pth \
+#   https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full/resolve/main/r3_full_last_raw.pth
+
+python experiments/r3_full/r3_full.py --weights r3_full_last_raw.pth --image image.jpg --device cuda
+```
+
+```python
+from huggingface_hub import hf_hub_download
+
+weights = hf_hub_download(
+    repo_id="Sompote/DinoV3-DETR-Seg-S-r3-full",
+    filename="r3_full_last_raw.pth",
+)
+
+import sys
+sys.path.insert(0, "experiments/r3_full")
+import r3_full
+
+net = r3_full.build(weights, device="cuda")   # installs the variant, builds the model, loads the weights
+det = r3_full.detect(net, "image.jpg", threshold=0.5)        # boxes (xyxy, pixels), scores, labels, boolean masks
+```
+
+A GitHub Release mirror under tag `r3-full-v1` may be added later; until then, use the Hugging Face links above (a pending GitHub asset URL would 404).
+
+Labels are COCO category ids. The training and evaluation scripts, exactly as they were run on the lab machine, are in `experiments/r3_full/scripts/`, with the training configuration and per-epoch metrics in `experiments/r3_full/logs/`. `scripts/pcoco_eval5.py` reproduces the accuracy numbers above and `scripts/latency5.py` the timings. These scripts still carry the lab's absolute paths, so edit `P` before running them elsewhere.
+
 ## Installation
 
 The package installs as `rfdetr`, the same import name as upstream, so it should go into its own environment. It needs Python 3.10 or newer, PyTorch 2.5 or newer and transformers 5.x.
@@ -247,7 +325,7 @@ The [RF-DETR documentation](https://rfdetr.roboflow.com) covers dataset formats,
 
 ## Status and limitations
 
-No DinoV3-DETR checkpoint trained end to end on COCO exists, for detection or for segmentation. The models start from the DINOv3 encoder weights and the RF-DETR COCO weights for everything else (see above), which is a warm start rather than a trained DinoV3 detector, so expect fine-tuning to be needed even for COCO classes, and do not assume that DinoV3-DETR is more accurate than RF-DETR until it has been measured on your data. We have not yet benchmarked DinoV3-DETR on COCO or any other dataset, so this README reports no accuracy or speed figures.
+One DinoV3-DETR checkpoint trained on COCO is published: `r3_full`, a latency-tuned DinoV3-DETR-Seg-S (see above). No other DinoV3-DETR model has a COCO checkpoint, for detection or for segmentation. The other models start from the DINOv3 encoder weights and the RF-DETR COCO weights for everything else (see "Starting from RF-DETR COCO weights"), which is a warm start rather than a trained DinoV3 detector, so expect fine-tuning to be needed even for COCO classes. `r3_full` is 2.2 box AP and 1.05 mask AP behind RF-DETR Seg-S on COCO val2017 and is slower, so do not assume that DinoV3-DETR is more accurate than RF-DETR; measure it on your data. Apart from the `r3_full` figures in its own section, this README reports no accuracy or speed figures, and `r3_full` has been benchmarked on COCO val2017 only.
 
 The port has been checked with randomly initialised encoders on an RTX 3080 (PyTorch 2.8, transformers 5.19). With global attention, the encoder's feature maps match the Hugging Face `DINOv3ViTModel` hidden states exactly (maximum absolute difference 0.0). A windowed layer matches a per-window reference computation to 0.0, and gradient checkpointing reproduces the plain forward pass. All four detection models and all four segmentation models build, run a mixed-precision training step and predict, and the segmentation models return one full-resolution mask per query, and `tests/models/backbone/test_dinov3.py` holds these checks, which pass together with RF-DETR's 117 existing backbone tests. The pretrained DINOv3 weights themselves have not yet been loaded in a test, because that needs gated Hub access. Two RF-DETR features stay DINOv2-only: input channel counts other than three (`num_channels`), and the split-einsum attention rewrite in the Apple Neural Engine export, which is written for DINOv2 layers. ONNX, TensorRT and the other export formats have not yet been run on a DinoV3-DETR model.
 
