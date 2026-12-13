@@ -55,6 +55,8 @@ Any of the five LVD-1689M DINOv3 sizes can be selected through the `encoder` arg
 
 ## COCO checkpoint: `r3_full` (DinoV3-DETR-Seg-S, 512 px)
 
+**Published COCO weights (primary download):** [Sompote/DinoV3-DETR-Seg-S-r3-full](https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full) on Hugging Face — **48.85 Box AP**, **41.91 Mask AP** (42.13 rescored), **64.13 Mask AP50**, **0.918 ms/img** (bs32 FP16 eager +cuDNN, RTX 5090), **33.5M** params.
+
 `r3_full` is a `DinoV3DETRSegSmall` trained on COCO 2017 instance segmentation at 512 px and tuned for latency. It keeps the DINOv3 ViT-S/16 encoder, the RF-DETR decoder and 100 queries, and changes the encoder schedule, the stem and the mask head. The weights start from the DINOv3 encoder and the RF-DETR Seg-S COCO decoder (see "Starting from RF-DETR COCO weights"), were trained further on COCO train2017, and used no distillation.
 
 | Part (variant tag)            | What it does |
@@ -84,26 +86,48 @@ Read the table as follows. Against the unmodified DinoV3-DETR-Seg-S trained the 
 
 ### Download and use
 
-| File | Size | SHA-256 |
-| ---- | ---- | ------- |
-| [`r3_full_last_raw.pth`](https://github.com/Sompote/DinoV3-DETR/releases/download/r3-full-v1/r3_full_last_raw.pth) (release `r3-full-v1`) | 134,314,061 bytes | `b03f48282e178eec2d557b71642cfff7a39bbe2efd074f4c69ec3ef8957e274b` |
+Weights are published on Hugging Face (primary source):
 
-The file is `{"model": state_dict, "epoch": ..., "note": ...}` with inference weights only (no optimiser state). The model builder first loads the DINOv3 ViT-S/16 encoder weights from the gated Hugging Face repository `facebook/dinov3-vits16-pretrain-lvd1689m` and then the checkpoint overwrites them, so you need access to that repository. The checkpoint contains a fine-tuned copy of the DINOv3 encoder, so DINOv3's own licence terms apply to it as well as this repository's.
+- **Model card:** [Sompote/DinoV3-DETR-Seg-S-r3-full](https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full)
+- **Direct weight download:** [r3_full_last_raw.pth](https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full/resolve/main/r3_full_last_raw.pth)
+
+| File | Size | Format | SHA-256 |
+| ---- | ---- | ------ | ------- |
+| [`r3_full_last_raw.pth`](https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full/resolve/main/r3_full_last_raw.pth) | 134,314,061 bytes (~128 MiB) | fp32 | `b03f48282e178eec2d557b71642cfff7a39bbe2efd074f4c69ec3ef8957e274b` |
+
+Verified COCO val2017 (`last_raw`): **48.85 Box AP**, **41.91 Mask AP** (42.13 rescored), **64.13 Mask AP50**, **0.918 ms/img** at batch 32 FP16 eager +cuDNN on one RTX 5090, **33.5M** parameters.
+
+The file is `{"model": state_dict, "epoch": ..., "note": ...}` with inference weights only (no optimiser state). The model builder first loads the DINOv3 ViT-S/16 encoder weights from the gated Hugging Face repository `facebook/dinov3-vits16-pretrain-lvd1689m` and then the checkpoint overwrites them, so you need access to that repository. The checkpoint contains a fine-tuned copy of the DINOv3 encoder, so **DINOv3's own licence terms apply** to it as well as this repository's.
 
 ```bash
 pip install -e .
-curl -L -o r3_full_last_raw.pth https://github.com/Sompote/DinoV3-DETR/releases/download/r3-full-v1/r3_full_last_raw.pth
+
+# Download weights (Hugging Face — primary)
+curl -L -o r3_full_last_raw.pth \
+  https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full/resolve/main/r3_full_last_raw.pth
+# or: wget -O r3_full_last_raw.pth \
+#   https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full/resolve/main/r3_full_last_raw.pth
+
 python experiments/r3_full/r3_full.py --weights r3_full_last_raw.pth --image image.jpg --device cuda
 ```
 
 ```python
+from huggingface_hub import hf_hub_download
+
+weights = hf_hub_download(
+    repo_id="Sompote/DinoV3-DETR-Seg-S-r3-full",
+    filename="r3_full_last_raw.pth",
+)
+
 import sys
 sys.path.insert(0, "experiments/r3_full")
 import r3_full
 
-net = r3_full.build("r3_full_last_raw.pth", device="cuda")   # installs the variant, builds the model, loads the weights
+net = r3_full.build(weights, device="cuda")   # installs the variant, builds the model, loads the weights
 det = r3_full.detect(net, "image.jpg", threshold=0.5)        # boxes (xyxy, pixels), scores, labels, boolean masks
 ```
+
+A GitHub Release mirror under tag `r3-full-v1` may be added later; until then, use the Hugging Face links above (a pending GitHub asset URL would 404).
 
 Labels are COCO category ids. The training and evaluation scripts, exactly as they were run on the lab machine, are in `experiments/r3_full/scripts/`, with the training configuration and per-epoch metrics in `experiments/r3_full/logs/`. `scripts/pcoco_eval5.py` reproduces the accuracy numbers above and `scripts/latency5.py` the timings. These scripts still carry the lab's absolute paths, so edit `P` before running them elsewhere.
 

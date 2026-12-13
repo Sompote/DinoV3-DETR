@@ -1,13 +1,18 @@
 """Load the DinoV3-DETR r3_full COCO checkpoint and run instance-segmentation inference.
 
 r3_full is DinoV3DETRSegSmall at 512 px with the architecture variant
-b1+sta+detail+rf64+tapln5+g2581+fastrope+cudnn (see experiments/r3_full/README.md). The variant is applied as in-process
+b1+sta+detail+rf64+tapln5+g2581+fastrope+cudnn. The variant is applied as in-process
 class-level patches (experiments/r3_full/patches/arch_patches5.py), so it must be installed BEFORE the model is built.
+
+Primary weights (Hugging Face):
+    https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full
+    https://huggingface.co/Sompote/DinoV3-DETR-Seg-S-r3-full/resolve/main/r3_full_last_raw.pth
 
     python experiments/r3_full/r3_full.py --weights r3_full_last_raw.pth --image image.jpg --device cuda
 
 Needs the repo installed (pip install -e .) and Hugging Face access to the DINOv3 ViT-S/16 weights
 (facebook/dinov3-vits16-pretrain-lvd1689m): the model builder loads them before the checkpoint overwrites them.
+The checkpoint includes a fine-tuned DINOv3 encoder, so DINOv3 licence terms apply.
 Preprocessing is identical to the verified COCO evaluation (scripts/pcoco_eval5.py): square bilinear resize to 512,
 ImageNet normalisation, top-100 (query, class) pairs by sigmoid score. Class ids are COCO category ids (91-way head).
 """
