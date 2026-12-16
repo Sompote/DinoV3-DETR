@@ -1,0 +1,8 @@
+# Start/exit lines of logs/seglarge/coco_ep60.log on the lab machine (run_seglarge.sh writes them).
+# The first launch was killed by the lab memory cap (SIGKILL, exit 137) at the start of epoch 35: 16 persistent
+# dataloader workers had grown past the per-card RAM limit. It was resumed from last.ckpt (end of epoch 34) with
+# 8 non-persistent workers; batch size, grad accumulation, LR schedule and epochs were unchanged.
+=== 2026-12-13T14:01:55+07:00 start out=coco_ep60 epochs=60 batch=8 accum=2 extra=--lr-drop 50 ===
+=== 2026-12-15T06:41:02+07:00 exit code 137 (card NOT released) ===
+=== 2026-12-15T06:42:16+07:00 start out=coco_ep60 epochs=60 batch=8 accum=2 extra=--lr-drop 50 --workers 8 --persistent-workers off ===
+=== 2026-12-16T09:39:12+07:00 exit code 0 (card NOT released) ===

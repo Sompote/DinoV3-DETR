@@ -1,0 +1,15 @@
+# pycocotools eval, COCO val2017 (5000 images), CPU, experiments/seglarge_splus/seglarge_splus.py eval --weights last_ema.pth
+=== 2026-12-16T12:41:14+07:00 start last_ema
+  500/5000 images, 0.425 s/img
+  1000/5000 images, 0.423 s/img
+  1500/5000 images, 0.420 s/img
+  2000/5000 images, 0.419 s/img
+  2500/5000 images, 0.418 s/img
+  3000/5000 images, 0.418 s/img
+  3500/5000 images, 0.418 s/img
+  4000/5000 images, 0.418 s/img
+  4500/5000 images, 0.418 s/img
+  5000/5000 images, 0.418 s/img
+bbox AP=0.5211 AP50=0.7043 AP75=0.5645 APs=0.3199 APm=0.5730 APl=0.7016
+segm AP=0.4527 AP50=0.6812 AP75=0.4861 APs=0.2220 APm=0.4949 APl=0.6697
+=== 2026-12-16T13:16:45+07:00 end last_ema rc=0
