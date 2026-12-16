@@ -131,6 +131,72 @@ A GitHub Release mirror under tag `r3-full-v1` may be added later; until then, u
 
 Labels are COCO category ids. The training and evaluation scripts, exactly as they were run on the lab machine, are in `experiments/r3_full/scripts/`, with the training configuration and per-epoch metrics in `experiments/r3_full/logs/`. `scripts/pcoco_eval5.py` reproduces the accuracy numbers above and `scripts/latency5.py` the timings. These scripts still carry the lab's absolute paths, so edit `P` before running them elsewhere.
 
+## COCO checkpoint: `seglarge_splus` (DinoV3-DETR-Seg-L with ViT-S+, 672 px)
+
+**Published COCO weights:** [Sompote/DinoV3-DETR-Seg-L-splus-coco](https://huggingface.co/Sompote/DinoV3-DETR-Seg-L-splus-coco) on Hugging Face. Best epoch (25, EMA): **52.54 Box AP**, **43.24 Mask AP**, **67.42 Mask AP50** by the trainer's evaluation (52.37 / 45.71 / 68.50 with pycocotools), **42.42 M** params. That is **about 3.9 mask AP below RF-DETR-Seg-L** (47.1 Mask AP, 70.5 Mask AP50, published) by the trainer's numbers, and 1.39 mask AP below it by pycocotools, so this model does not match RF-DETR-Seg-L.
+
+`seglarge_splus` is the stock `DinoV3DETRSegLarge` with its encoder switched from ViT-S to the DINOv3 ViT-S+/16 encoder, trained on COCO 2017 instance segmentation. No architecture patches are used, so the checkpoint loads into an unmodified build of this repository.
+
+| Setting | Value |
+| --- | --- |
+| Model | `DinoV3DETRSegLarge` (`dinov3-detr-seg-large`): RF-DETR Seg Large decoder and mask head, 5 decoder layers, 200 queries, 2 attention windows |
+| Encoder | `dinov3_windowed_splus`, [`facebook/dinov3-vits16plus-pretrain-lvd1689m`](https://huggingface.co/facebook/dinov3-vits16plus-pretrain-lvd1689m), 28.69 M parameters |
+| Resolution | 672 px with 16-px patches, a 42 × 42 patch grid, the same grid as RF-DETR-Seg-L at 504 px with 12-px patches |
+| Parameters | 42.42 M (fp32 checkpoint, 170 MB) |
+| Initialisation | DINOv3 ViT-S+ encoder weights; every other weight from the RF-DETR Seg-L COCO checkpoint `rf-detr-seg-large.pt` with its 223 encoder tensors dropped (see "Starting from RF-DETR COCO weights") |
+| Data | COCO train2017 (118,287 images), evaluated on val2017 (5,000 images) |
+| Schedule | 60 epochs, batch 8 × gradient accumulation 2 (effective 16), lr 1e-4, encoder lr 1.5e-4 (layer decay 0.8), weight decay 1e-4, step schedule with a ×0.1 drop at epoch 50, no warm-up, EMA decay 0.993, AMP, repository default augmentation (per-batch multi-scale) |
+| Distillation | none |
+| Hardware | one RTX 5090 (32 GB), about 63 min of training per epoch, 2026-12-13 to 2026-12-16 |
+
+The run was launched once and resumed once. At the start of epoch 35 the lab's per-card RAM cap killed it, because 16 persistent data-loader workers had grown past the limit. It was resumed from `last.ckpt` (end of epoch 34) with 8 workers that restart every epoch (`--persistent-workers off`, a flag added to the training script for this). Batch size, accumulation, learning-rate schedule and epoch count did not change. `training_config.json` records the resumed run, so it shows `num_workers: 8`. The exact commands are in `experiments/seglarge_splus/logs/run_history.txt`.
+
+### Results
+
+COCO val2017, all 5,000 images, EMA weights. "Trainer" is the COCO evaluation the training loop runs after every epoch (`metrics.csv`, columns `val/ema_*`). "pycocotools" is `experiments/seglarge_splus/seglarge_splus.py eval`, the same protocol as the `r3_full` numbers: square resize to 672, top 100 (query, class) pairs, masks upsampled to the original image size, scored against the official annotations. On the earlier DinoV3-DETR-Seg-S run, the trainer's mask AP read about 1.5 AP lower than pycocotools while box AP agreed, so the two are listed separately.
+
+| Model | Weights | Evaluation | Box AP | Mask AP | Mask AP50 |
+| --- | --- | --- | --- | --- | --- |
+| **`seglarge_splus`**, best epoch 25 | `checkpoint_best_total.pth` (EMA) | trainer | 52.54 | 43.24 | 67.42 |
+| | | pycocotools | 52.37 | 45.71 | 68.50 |
+| `seglarge_splus`, final epoch 59 | `last_ema.pth` (EMA) | trainer | 52.23 | 42.82 | 67.07 |
+| | | pycocotools | 52.11 | 45.27 | 68.12 |
+| RF-DETR-Seg-L | published model, 504 px | published | not compared here | 47.1 | 70.5 |
+
+Read the table as follows. By the trainer's numbers the best checkpoint is 3.86 mask AP and 3.08 mask AP50 behind RF-DETR-Seg-L. By pycocotools it is 1.39 mask AP and 2.00 mask AP50 behind. Either way, **DinoV3-DETR-Seg-L with ViT-S+ does not reach RF-DETR-Seg-L on COCO**, even though both use a 42 × 42 patch grid. The RF-DETR-Seg-L figures are the published ones and were not re-measured with our scripts. The pycocotools protocol is the closer like-for-like comparison with published numbers: the same protocol scored the published RF-DETR-Seg-S checkpoint at 42.96 mask AP, close to its reported 43.1 (see `r3_full`), whereas the trainer's mask AP for this model is 2.47 AP lower than pycocotools. Accuracy peaked early: by the trainer's metric box AP stayed between 52.33 and 52.59 from epoch 25 to 34 (best box AP 52.59 at epoch 32, best mask AP 43.24 at epoch 25), then drifted down to 51.75 box AP / 42.49 mask AP at epoch 49. The learning-rate drop at epoch 50 recovered only part of that, so the final epoch is below epoch 25. Latency has not been measured for this model. `checkpoint_best_total.pth` is the checkpoint the trainer selected on validation mask AP, so its validation score is slightly optimistic. In this run the trainer's `val/mAP_*` columns equal the `val/ema_*` columns in every row.
+
+### Download and use
+
+| File | Size | SHA-256 | Contents |
+| ---- | ---- | ------- | -------- |
+| [`checkpoint_best_total.pth`](https://huggingface.co/Sompote/DinoV3-DETR-Seg-L-splus-coco/resolve/main/checkpoint_best_total.pth) | 170,038,153 bytes | `7c4270506bc8af8878601cb39a71b5a25446129927a39fff90f8cb409b9bc43d` | best epoch 25, EMA |
+| [`last_ema.pth`](https://huggingface.co/Sompote/DinoV3-DETR-Seg-L-splus-coco/resolve/main/last_ema.pth) | 170,039,800 bytes | `b833ecbca17d8ddab0d90334735cec4180ee371f30b27c94fde11dc33a165e80` | final epoch 59, EMA |
+
+Both files hold inference weights only (no optimiser state), under the key `model`, together with the model and training configuration. The model builder first loads the DINOv3 ViT-S+/16 encoder from the gated repository `facebook/dinov3-vits16plus-pretrain-lvd1689m` and the checkpoint then overwrites it, so you need access to that repository. The checkpoint contains a fine-tuned copy of the DINOv3 encoder, so **DINOv3's own licence terms apply** to it as well as this repository's.
+
+```bash
+pip install -e .
+huggingface-cli download Sompote/DinoV3-DETR-Seg-L-splus-coco checkpoint_best_total.pth --local-dir .
+
+python experiments/seglarge_splus/seglarge_splus.py detect --weights checkpoint_best_total.pth --image image.jpg
+python experiments/seglarge_splus/seglarge_splus.py eval --weights checkpoint_best_total.pth --coco /path/to/coco2017
+```
+
+```python
+from huggingface_hub import hf_hub_download
+
+weights = hf_hub_download("Sompote/DinoV3-DETR-Seg-L-splus-coco", "checkpoint_best_total.pth")
+
+import sys
+sys.path.insert(0, "experiments/seglarge_splus")
+import seglarge_splus
+
+net = seglarge_splus.build(weights, device="cuda")              # stock DinoV3DETRSegLarge + ViT-S+, weights loaded
+det = seglarge_splus.detect(net, "image.jpg", threshold=0.5)    # boxes (xyxy, pixels), scores, labels, boolean masks
+```
+
+The same checkpoint also loads through the regular API: `DinoV3DETRSegLarge(num_classes=90, encoder="dinov3_windowed_splus", pretrain_weights="checkpoint_best_total.pth")`. Labels are COCO category ids. The training script, run script and matcher shim, exactly as they were run on the lab machine, are in `experiments/seglarge_splus/scripts/`, with the training configuration, per-epoch metrics, run history and the two pycocotools evaluation logs in `experiments/seglarge_splus/logs/`. The scripts still carry the lab's absolute paths, so edit `P` before running them elsewhere. `matcher_scipy_shim.py` replaces the Triton Hungarian matcher with SciPy, because the lab image has no C compiler for Triton; it does not change the matching.
+
 ## Installation
 
 The package installs as `rfdetr`, the same import name as upstream, so it should go into its own environment. It needs Python 3.10 or newer, PyTorch 2.5 or newer and transformers 5.x.
@@ -325,7 +391,7 @@ The [RF-DETR documentation](https://rfdetr.roboflow.com) covers dataset formats,
 
 ## Status and limitations
 
-One DinoV3-DETR checkpoint trained on COCO is published: `r3_full`, a latency-tuned DinoV3-DETR-Seg-S (see above). No other DinoV3-DETR model has a COCO checkpoint, for detection or for segmentation. The other models start from the DINOv3 encoder weights and the RF-DETR COCO weights for everything else (see "Starting from RF-DETR COCO weights"), which is a warm start rather than a trained DinoV3 detector, so expect fine-tuning to be needed even for COCO classes. `r3_full` is 2.2 box AP and 1.05 mask AP behind RF-DETR Seg-S on COCO val2017 and is slower, so do not assume that DinoV3-DETR is more accurate than RF-DETR; measure it on your data. Apart from the `r3_full` figures in its own section, this README reports no accuracy or speed figures, and `r3_full` has been benchmarked on COCO val2017 only.
+Two DinoV3-DETR checkpoints trained on COCO are published: `r3_full`, a latency-tuned DinoV3-DETR-Seg-S, and `seglarge_splus`, a DinoV3-DETR-Seg-L with the ViT-S+ encoder (see above). No other DinoV3-DETR model or encoder size has a COCO checkpoint, for detection or for segmentation. The other models start from the DINOv3 encoder weights and the RF-DETR COCO weights for everything else (see "Starting from RF-DETR COCO weights"), which is a warm start rather than a trained DinoV3 detector, so expect fine-tuning to be needed even for COCO classes. `r3_full` is 2.2 box AP and 1.05 mask AP behind RF-DETR Seg-S on COCO val2017 and is slower, and `seglarge_splus` is 3.86 mask AP (trainer evaluation) or 1.39 mask AP (pycocotools) behind RF-DETR-Seg-L, so do not assume that DinoV3-DETR is more accurate than RF-DETR; measure it on your data. Apart from the `r3_full` and `seglarge_splus` figures in their own sections, this README reports no accuracy or speed figures. Both have been benchmarked on COCO val2017 only, and `seglarge_splus` has no latency measurement.
 
 The port has been checked with randomly initialised encoders on an RTX 3080 (PyTorch 2.8, transformers 5.19). With global attention, the encoder's feature maps match the Hugging Face `DINOv3ViTModel` hidden states exactly (maximum absolute difference 0.0). A windowed layer matches a per-window reference computation to 0.0, and gradient checkpointing reproduces the plain forward pass. All four detection models and all four segmentation models build, run a mixed-precision training step and predict, and the segmentation models return one full-resolution mask per query, and `tests/models/backbone/test_dinov3.py` holds these checks, which pass together with RF-DETR's 117 existing backbone tests. The pretrained DINOv3 weights themselves have not yet been loaded in a test, because that needs gated Hub access. Two RF-DETR features stay DINOv2-only: input channel counts other than three (`num_channels`), and the split-einsum attention rewrite in the Apple Neural Engine export, which is written for DINOv2 layers. ONNX, TensorRT and the other export formats have not yet been run on a DinoV3-DETR model.
 

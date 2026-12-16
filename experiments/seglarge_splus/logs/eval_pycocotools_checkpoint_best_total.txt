@@ -1,0 +1,15 @@
+# pycocotools eval, COCO val2017 (5000 images), CPU, experiments/seglarge_splus/seglarge_splus.py eval --weights checkpoint_best_total.pth
+=== 2026-12-16T12:05:34+07:00 start checkpoint_best_total
+  500/5000 images, 0.427 s/img
+  1000/5000 images, 0.425 s/img
+  1500/5000 images, 0.424 s/img
+  2000/5000 images, 0.424 s/img
+  2500/5000 images, 0.424 s/img
+  3000/5000 images, 0.423 s/img
+  3500/5000 images, 0.422 s/img
+  4000/5000 images, 0.421 s/img
+  4500/5000 images, 0.420 s/img
+  5000/5000 images, 0.420 s/img
+bbox AP=0.5237 AP50=0.7063 AP75=0.5732 APs=0.3108 APm=0.5768 APl=0.7117
+segm AP=0.4571 AP50=0.6850 AP75=0.4938 APs=0.2210 APm=0.4978 APl=0.6840
+=== 2026-12-16T12:41:14+07:00 end checkpoint_best_total rc=0
